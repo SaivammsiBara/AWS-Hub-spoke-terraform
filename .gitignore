@@ -1,4 +1,3 @@
-
 # Terraform
 **/.terraform/
 *.tfstate
@@ -7,6 +6,7 @@
 tfplan
 crash.log
 crash.*.log
+*.log
 override.tf
 override.tf.json
 *_override.tf
@@ -36,6 +36,9 @@ venv/
 !.env.example
 
 # IDE and OS files
-.vscode/
 .idea/
 .DS_Store
+Thumbs.db
+
+# Local editor settings
+.vscode/
