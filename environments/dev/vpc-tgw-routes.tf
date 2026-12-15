@@ -1,30 +1,19 @@
+resource "aws_route" "spoke_to_shared" {
+  for_each = toset(local.spokes)
 
-resource "aws_route" "production_to_shared" {
-  route_table_id         = aws_route_table.production.id
-  destination_cidr_block = "10.2.0.0/16"
+  route_table_id         = module.vpc[each.key].route_table_id
+  destination_cidr_block = module.vpc["shared_services"].cidr_block
   transit_gateway_id     = aws_ec2_transit_gateway.hub.id
+
+  depends_on = [aws_ec2_transit_gateway_vpc_attachment.this]
 }
 
+resource "aws_route" "shared_to_spoke" {
+  for_each = toset(local.spokes)
 
-
-resource "aws_route" "development_to_shared" {
-  route_table_id         = aws_route_table.development.id
-  destination_cidr_block = "10.2.0.0/16"
+  route_table_id         = module.vpc["shared_services"].route_table_id
+  destination_cidr_block = module.vpc[each.key].cidr_block
   transit_gateway_id     = aws_ec2_transit_gateway.hub.id
-}
 
-
-
-resource "aws_route" "shared_to_production" {
-  route_table_id         = aws_route_table.shared_services.id
-  destination_cidr_block = "10.0.0.0/16"
-  transit_gateway_id     = aws_ec2_transit_gateway.hub.id
-}
-
-
-
-resource "aws_route" "shared_to_development" {
-  route_table_id         = aws_route_table.shared_services.id
-  destination_cidr_block = "10.1.0.0/16"
-  transit_gateway_id     = aws_ec2_transit_gateway.hub.id
+  depends_on = [aws_ec2_transit_gateway_vpc_attachment.this]
 }

@@ -1,32 +1,19 @@
-output "production_vpc_id" {
-  value = aws_vpc.production.id
+output "vpc_id" {
+  description = "ID of the VPC created by this module."
+  value       = aws_vpc.this.id
 }
 
-output "development_vpc_id" {
-  value = aws_vpc.development.id
+output "cidr_block" {
+  description = "IPv4 CIDR block of the VPC."
+  value       = aws_vpc.this.cidr_block
 }
 
-output "shared_services_vpc_id" {
-  value = aws_vpc.shared_services.id
+output "route_table_id" {
+  description = "ID of the private route table shared by this module's subnets."
+  value       = aws_route_table.private.id
 }
 
-output "production_private_subnet_ids" {
-  value = [
-    aws_subnet.production_private_1.id,
-    aws_subnet.production_private_2.id
-  ]
-}
-
-output "development_private_subnet_ids" {
-  value = [
-    aws_subnet.development_private_1.id,
-    aws_subnet.development_private_2.id
-  ]
-}
-
-output "shared_private_subnet_ids" {
-  value = [
-    aws_subnet.shared_private_1.id,
-    aws_subnet.shared_private_2.id
-  ]
+output "subnet_ids" {
+  description = "Private subnet IDs in deterministic key order."
+  value       = [for key in sort(keys(aws_subnet.private)) : aws_subnet.private[key].id]
 }

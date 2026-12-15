@@ -10,6 +10,6 @@ resource "aws_ec2_transit_gateway" "hub" {
 
   tags = {
     Name    = "Hub-Spoke-TGW"
-    Project = "Hub-and-Spoke"
+    Project = var.project_tag
   }
 }
