@@ -3,7 +3,7 @@
 A Terraform-based AWS networking project implementing a multi-VPC
 hub-and-spoke architecture using AWS Transit Gateway, centralized Shared
 Services connectivity, controlled network segmentation, private EC2
-access, and VPC Flow Logs.
+access, VPC Flow Logs, and Transit Gateway Flow Logs.
 
 ## 1. Project Overview
 
@@ -16,9 +16,9 @@ Development VPCs communicate with a central Shared Services VPC, while
 direct Production-to-Development communication is restricted through
 explicit routing controls.
 
-The infrastructure is defined using reusable Terraform configurations
-and organized into environment-specific resources and a separate network
-module.
+The infrastructure is defined using a reusable Terraform network module
+called once for each VPC, with environment-specific configuration kept in
+the dev root module.
 
 ## 2. Architecture
 
@@ -74,7 +74,7 @@ flowchart TB
         TGW --- SRT
 
         subgraph MON["Centralized Monitoring"]
-            FL["VPC Flow Logs - Three VPCs"]
+            FL["VPC Flow Logs - Three VPCs + TGW Flow Logs"]
             CW["Amazon CloudWatch Logs"]
             FL --> CW
         end
@@ -105,8 +105,8 @@ Availability Zones.
 -   Internet Gateway: Not configured
 -   NAT Gateway: Not configured
 
-The Terraform configuration defines EC2 instances without public IP
-addresses.
+The Terraform configuration defines six EC2 instances without public IP
+addresses. The instances are created from a map using `for_each`.
 
 ## 3. Transit-Gateway Architecture
 
@@ -148,8 +148,8 @@ groups, network ACLs, and destination services.
 
 ## 4. Private EC2 Access
 
-The Terraform configuration defines EC2 instances in private subnets
-without public IP addresses.
+The Terraform configuration defines six EC2 instances in private subnets
+without public IP addresses. The instances are created from a map using `for_each`.
 
 AWS EC2 Instance Connect Endpoints (EICE) are defined to provide private
 connectivity to the instances.
@@ -185,13 +185,15 @@ permitted at the instance level.
 
 ## 6. Network Monitoring
 
-The Terraform configuration defines VPC Flow Logs for all three VPCs.
+The Terraform configuration defines VPC Flow Logs for all three VPCs and Transit Gateway Flow Logs for the central hub.
 
 ### Monitoring Components
 
 -   VPC Flow Logs for each VPC.
--   Central CloudWatch log group.
--   CloudWatch integration for network traffic visibility.
+-   Transit Gateway Flow Logs for the central routing hub.
+-   Separate CloudWatch log groups for VPC and Transit Gateway Flow Logs.
+-   A shared IAM publishing role scoped to the project log groups.
+-   Seven-day log retention.
 
 Flow Logs provide visibility into network traffic and can help
 investigate connectivity issues, identify rejected traffic, and
@@ -208,7 +210,7 @@ understand network communication patterns.
 | Security Groups | Instance-level traffic control |
 | VPC Flow Logs | Network traffic monitoring |
 | Amazon CloudWatch Logs | Flow Log storage and visibility |
-| AWS IAM | Deployment identity and permissions |
+| AWS IAM | Flow Logs publishing role, trust policy and CloudWatch permissions |
 
 ## 8. Technology Stack
 
@@ -222,17 +224,23 @@ understand network communication patterns.
 
 ## 9. Repository Structure
 
-``` text
-aws-hub-spoke-terraform/
+```text
+AWS-Hub-spoke-terraform/
+├── .github/
+│   └── workflows/
+│       └── terraform-validation.yml
 ├── docs/
-│   └── screenshots/
-│       ├── 01-VPC-Network/
-│       ├── 02-Transit-Gateway/
-│       ├── 03-EC2-and-Security-Groups/
-│       └── 04-CloudWatch-Flow-Logs/
+│   ├── screenshots/
+│   │   ├── 01-VPC-Network/
+│   │   ├── 02-Transit-Gateway/
+│   │   ├── 03-EC2-and-Security-Groups/
+│   │   └── 04-CloudWatch-Flow-Logs/
+│   └── validation/
+│       └── README.md
 ├── environments/
 │   └── dev/
 │       ├── main.tf
+│       ├── variables.tf
 │       ├── providers.tf
 │       ├── attachments.tf
 │       ├── ec2-instances.tf
@@ -245,13 +253,12 @@ aws-hub-spoke-terraform/
 │       ├── tgw-route-tables.tf
 │       ├── tgw-routes.tf
 │       ├── vpc-flow-logs.tf
-│       ├── vpc-route-associations.tf
-│       ├── vpc-route-tables.tf
 │       ├── vpc-tgw-routes.tf
 │       └── .terraform.lock.hcl
 ├── modules/
 │   └── network/
 │       ├── main.tf
+│       ├── variables.tf
 │       ├── outputs.tf
 │       └── versions.tf
 ├── .gitignore
@@ -262,6 +269,18 @@ aws-hub-spoke-terraform/
 
 ## 10. Deployment Instructions
 
+### Configuration inputs
+
+The environment exposes these Terraform variables in `variables.tf`:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `region` | `ap-south-1` | AWS deployment region |
+| `instance_type` | `t3.micro` | EC2 validation instance size |
+| `project_tag` | `Hub-and-Spoke` | Common project tag |
+
+Override defaults with `-var` arguments or a `terraform.tfvars` file.
+
 ### Prerequisites
 
 -   An AWS account.
@@ -271,6 +290,15 @@ aws-hub-spoke-terraform/
 
 Run the following commands from the repository root unless a different
 directory is specified.
+
+### Important state migration note
+
+This revision changes Terraform resource addresses by replacing the original
+three-VPC module with three instances of a reusable module and by moving VPC
+route tables into that module. If an older state file still exists, do not
+apply this revision directly against it. Back up the state and either destroy
+the old deployment with the old configuration first, or write and review
+appropriate `moved` blocks/state moves before applying.
 
 ### Initialize Terraform
 
@@ -304,8 +332,8 @@ terraform validate
 Run TFLint from the environment directory:
 
 ``` bash
-tflint --init
-tflint
+tflint --config=../../.tflint.hcl --init
+tflint --config=../../.tflint.hcl
 ```
 
 ### Review Infrastructure Plan
@@ -335,7 +363,68 @@ terraform destroy
 
 Review all proposed resource changes before approving destruction.
 
-## 11. Network Validation
+## 11. How I Tested
+
+The following checks are intended to make the network validation repeatable.
+Capture the actual command output in `docs/validation/` when running the
+infrastructure. Do not treat a command being listed here as proof that it
+has already been executed.
+
+| Check | Example command / evidence | What it proves | What it does not prove |
+|---|---|---|---|
+| Terraform formatting | `terraform fmt -check -recursive` | Terraform files are formatted | AWS resources work |
+| Terraform validation | `terraform validate` from `environments/dev` | Configuration is structurally valid | Provider-side deployment succeeds |
+| TGW route inspection | `aws ec2 search-transit-gateway-routes --transit-gateway-route-table-id "$TGW_ROUTE_TABLE_ID" --filters Name=state,Values=active` | Active routes in the selected TGW route table | End-to-end application reachability |
+| Private instance access | Save the successful `aws ec2-instance-connect ssh ...` command and terminal output | The selected private EC2 instance can be reached through its EICE path | Other instances or protocols are reachable |
+| ICMP connectivity | Save source/destination instance details and `ping` output | ICMP behavior for that exact source/destination pair | All TCP/UDP traffic is allowed or denied |
+| Reachability Analyzer | Save the analysis ID, status and explanation for Prod-to-Dev and Prod-to-Shared paths | AWS network configuration reachability for the selected ENIs and protocol | Application health or runtime service behavior |
+| TGW Flow Logs | Run the Logs Insights query below and save the result | TGW flow records report packet-loss fields for observed traffic | A missing record alone proves a route was blocked |
+
+### CloudWatch Logs Insights query
+
+The TGW Flow Log format in this project emits the following five fields:
+`tgw-id`, `srcaddr`, `dstaddr`, `packets-lost-no-route`, and
+`packets-lost-blackhole`.
+
+```sql
+fields @timestamp, @message
+| parse @message "* * * * *" as tgw_id, srcaddr, dstaddr, packets_lost_no_route, packets_lost_blackhole
+| filter toNumber(packets_lost_no_route) > 0
+    or toNumber(packets_lost_blackhole) > 0
+| sort @timestamp desc
+```
+
+### Reachability Analyzer evidence
+
+Create paths using the source and destination network interfaces of the
+test instances, select the protocol/port being tested, start the analysis,
+and save the result and explanation. Run separate analyses for:
+
+- Production source ENI to Development destination ENI (expected not reachable
+  under the intended route design).
+- Production source ENI to Shared Services destination ENI (expected reachable
+  at the network layer, subject to the selected protocol and security rules).
+
+### Temporary route experiment
+
+If temporarily adding a Production-to-Development route to demonstrate a
+TGW `no-route` drop, record the original route table state first. Add only
+the temporary route required for the experiment, capture the resulting
+Flow Log evidence, and remove the route immediately afterwards. Do not leave
+the temporary route in the final architecture.
+
+## 12. Continuous Integration
+
+GitHub Actions runs Terraform formatting, initialization, validation, and
+TFLint for changes affecting the Terraform environment, network module,
+TFLint configuration, or workflow itself.
+
+Workflow file: `.github/workflows/terraform-validation.yml`.
+
+The workflow does not run `terraform apply` and does not create AWS resources.
+It validates configuration only.
+
+## 13. Network Validation
 
 The deployed infrastructure was validated through connectivity tests,
 Transit Gateway route inspection, and CloudWatch Flow Logs.
@@ -356,7 +445,7 @@ restricted by the Transit Gateway routing design.
 
 Connectivity testing confirmed the intended network segmentation.
 
-## 12. Project Evidence
+## 14. Project Evidence
 
 The following screenshots document the AWS infrastructure deployed and
 tested during this project.
@@ -405,8 +494,9 @@ tested during this project.
 ### 12.4 CloudWatch VPC Flow Logs
 
 The following screenshots show sample network traffic records captured
-by VPC Flow Logs in CloudWatch. They are examples of captured records,
-not proof that every connectivity-test packet was logged.
+by VPC Flow Logs in CloudWatch. They document the earlier VPC Flow Logs
+implementation; TGW Flow Logs are an additional configuration introduced
+in this revision and require a fresh deployment to generate new evidence.
 
 -   [Flow Logs Record
     01](docs/screenshots/04-CloudWatch-Flow-Logs/CloudWatch-Flow-Logs-01.png)
@@ -425,7 +515,7 @@ not proof that every connectivity-test packet was logged.
 -   [Flow Logs Record
     08](docs/screenshots/04-CloudWatch-Flow-Logs/CloudWatch-Flow-Logs-08.png)
 
-## 13. Cost Considerations
+## 15. Cost Considerations
 
 AWS networking resources can generate charges even when workloads are
 idle.
@@ -440,7 +530,7 @@ Resources requiring particular cost attention include:
 Review AWS pricing for the selected region before deployment and remove
 unused resources when they are no longer required.
 
-## 14. Infrastructure Cleanup
+## 16. Infrastructure Cleanup
 
 After completing deployment and validation, the infrastructure was
 destroyed using Terraform.
@@ -453,23 +543,23 @@ This removed the 77 Terraform-managed resources after testing. AWS
 billing and the account's resource inventory should be checked
 separately for any residual resources or charges.
 
-## 15. Future Enhancements
+## 17. Future Enhancements
 
 Potential improvements include:
 
--   Terraform modules for additional infrastructure components.
+-   Reusable modules for additional infrastructure components.
 -   Remote Terraform state management using Amazon S3.
 -   Automated infrastructure deployment using GitHub Actions.
 -   GitHub Actions authentication using AWS IAM OIDC.
 -   Automated infrastructure cost monitoring and FinOps controls.
 -   Expanded observability and security monitoring.
 
-## 16. License
+## 18. License
 
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
 
 
-## 17. Author
+## 19. Author
 
 **Bara Bawdri Saivammsi**
 
