@@ -1,0 +1,46 @@
+name: Terraform Validation
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Terraform Format, Validation and Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check -recursive
+
+      - name: Initialize Terraform
+        run: terraform -chdir=environments/dev init -backend=false -input=false
+
+      - name: Validate Terraform configuration
+        run: terraform -chdir=environments/dev validate
+
+      - name: Set up TFLint
+        uses: terraform-linters/setup-tflint@v4
+        with:
+          tflint_version: v0.66.0
+
+      - name: Initialize TFLint plugins
+        run: tflint --config=.tflint.hcl --chdir=environments/dev --init
+
+      - name: Run TFLint
+        run: tflint --config=.tflint.hcl --chdir=environments/dev
