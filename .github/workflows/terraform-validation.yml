@@ -40,7 +40,7 @@ jobs:
           tflint_version: v0.66.0
 
       - name: Initialize TFLint plugins
-        run: tflint --config=.tflint.hcl --chdir=environments/dev --init
+        run: tflint --config="${GITHUB_WORKSPACE}/.tflint.hcl" --chdir=environments/dev --init
 
       - name: Run TFLint
-        run: tflint --config=.tflint.hcl --chdir=environments/dev
+        run: tflint --config="${GITHUB_WORKSPACE}/.tflint.hcl" --chdir=environments/dev
