@@ -1,5 +1,12 @@
 # Validation Evidence
 
+## Validation Report
+
+See [Testing and Validation Report](TESTING-AND-VALIDATION.md)
+for the documented deployment checks, network connectivity results,
+security validation, Flow Logs observations and infrastructure cleanup.
+
+
 Store fresh, unedited command output and screenshots from a real deployment
 in this directory. Do not add fabricated or reconstructed test transcripts.
 
