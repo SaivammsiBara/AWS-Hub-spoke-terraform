@@ -41,6 +41,8 @@ jobs:
 
       - name: Initialize TFLint plugins
         run: tflint --config="${GITHUB_WORKSPACE}/.tflint.hcl" --chdir=environments/dev --init
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Run TFLint
         run: tflint --config="${GITHUB_WORKSPACE}/.tflint.hcl" --chdir=environments/dev
