@@ -494,9 +494,10 @@ tested during this project.
 ### 12.4 CloudWatch VPC Flow Logs
 
 The following screenshots show sample network traffic records captured
-by VPC Flow Logs in CloudWatch. They document the earlier VPC Flow Logs
-implementation; TGW Flow Logs are an additional configuration introduced
-in this revision and require a fresh deployment to generate new evidence.
+by VPC Flow Logs in CloudWatch. During the latest deployment, VPC Flow
+Logs and Transit Gateway Flow Logs were both configured and verified.
+Additional TGW Flow Logs records were inspected using CloudWatch Logs
+Insights.
 
 -   [Flow Logs Record
     01](docs/screenshots/04-CloudWatch-Flow-Logs/CloudWatch-Flow-Logs-01.png)
@@ -535,13 +536,15 @@ unused resources when they are no longer required.
 After completing deployment and validation, the infrastructure was
 destroyed using Terraform.
 
--   Terraform destroy completed successfully.
--   77 resources destroyed.
--   Terraform state list returned no remaining managed resources.
+- Terraform destroy completed successfully.
+- 79 resources destroyed.
+- Terraform state list returned no remaining managed resources.
+- All six EC2 instances were verified as terminated.
+- Transit Gateway was verified as deleted.
+- No project VPCs remained in the deployment region.
 
-This removed the 77 Terraform-managed resources after testing. AWS
-billing and the account's resource inventory should be checked
-separately for any residual resources or charges.
+AWS resource states were checked separately after Terraform destruction.
+Billing should still be reviewed for any delayed or unrelated charges.
 
 ## 17. Future Enhancements
 
