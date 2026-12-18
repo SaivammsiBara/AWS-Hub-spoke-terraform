@@ -491,11 +491,20 @@ A new deployment was created for additional validation and hands-on practice.
 - VPC Flow Logs and Transit Gateway Flow Logs configured.
 - Connectivity tests completed.
 
-**Current cleanup status: Pending.**
+### Final Cleanup — December 18, 2026
 
-The December 18 deployment must be destroyed and AWS resources independently verified before cleanup can be marked complete.
+The subsequent deployment was successfully destroyed using Terraform.
 
-Refer to [`DEPLOYMENT-AND-CLEANUP.md`](docs/validation/DEPLOYMENT-AND-CLEANUP.md) for the deployment inventory and current cleanup status.
+- Destroy plan reviewed: 79 resources scheduled for destruction.
+- Terraform destroy completed: 79 resources destroyed.
+- Terraform state verified empty.
+- AWS Management Console manually inspected in `ap-south-1`.
+- Project VPCs, EC2 instances, Transit Gateway, attachments, EICE endpoints, Flow Logs, CloudWatch log groups, and project-specific IAM resources verified as deleted.
+- No project-related Elastic Network Interfaces remained.
+
+**Final cleanup status: Completed.**
+
+Refer to [`DEPLOYMENT-AND-CLEANUP.md`](docs/validation/DEPLOYMENT-AND-CLEANUP.md) for the detailed deployment inventory and post-destroy verification record.
 
 ## 15. Future Enhancements
 

@@ -316,35 +316,79 @@ The deployment and inspection evidence covers:
 
 The eight ICMP connectivity tests and their captured outputs are documented in `CONNECTIVITY-TEST-RESULTS.md`.
 
-## 11. Cleanup and post-destroy verification — pending
+## 11. Cleanup and post-destroy verification — completed
 
-**Do not treat cleanup as complete until the destroy operation and AWS-side verification have actually been performed.**
+The Hub-and-Spoke infrastructure was successfully destroyed using Terraform after reviewing the destroy plan.
 
-Planned procedure:
+### Terraform destroy execution
 
-1. Confirm the active directory, Terraform workspace and state.
-2. Review the destroy plan and ensure it targets only this project.
-3. Run `terraform destroy` after reviewing the proposed resource removals.
-4. Verify that the three project VPCs and their subnets are gone.
-5. Verify that the six project EC2 instances and three EICE endpoints are gone.
-6. Verify that the Transit Gateway, its VPC attachments, route tables and routes are gone.
-7. Verify that the four Flow Logs, project Security Groups and IAM logging resources are gone.
-8. Check the two CloudWatch log groups separately.
-9. Record the actual destroy result and any resources requiring manual cleanup.
+The destroy plan proposed the following changes:
 
-### Cleanup record
+| Action | Resource count |
+|---|---:|
+| Add | 0 |
+| Change | 0 |
+| Destroy | 79 |
+
+The destroy operation was executed using:
+
+```bash
+terraform apply destroy.tfplan
+```
+
+Terraform confirmed successful completion:
+
+```text
+Apply complete! Resources: 0 added, 0 changed, 79 destroyed.
+```
+
+### Terraform state verification
+
+After destruction, the Terraform state was inspected using:
+
+```bash
+terraform state list
+```
+
+The command returned no resources, confirming that the Terraform state was empty.
+
+### AWS-side cleanup verification
+
+The AWS Management Console was manually inspected in the Mumbai region (`ap-south-1`).
+
+The following project resources were confirmed deleted:
+
+1. All three project VPCs and their private subnets.
+2. All six EC2 instances.
+3. All three EC2 Instance Connect Endpoints.
+4. The Transit Gateway and its three VPC attachments.
+5. Transit Gateway route tables and associated routes.
+6. Project Security Groups and related networking resources.
+7. VPC and Transit Gateway Flow Logs.
+8. Project CloudWatch log groups.
+9. Project-specific IAM logging resources.
+10. Project-related Elastic Network Interfaces (ENIs).
+
+No remaining project-related ENIs or infrastructure resources were found during the manual AWS Console verification.
+
+### Final cleanup record
 
 | Check | Status |
 |---|---|
-| Terraform destroy | Pending |
-| Project VPCs and subnets | Pending |
-| Project EC2 instances | Pending |
-| EICE endpoints | Pending |
-| Transit Gateway and attachments | Pending |
-| Flow Logs and IAM logging resources | Pending |
-| CloudWatch log groups | Pending |
+| Terraform destroy plan reviewed | Completed |
+| Terraform destroy | 79 resources destroyed |
+| Terraform state | Empty |
+| Project VPCs and subnets | Deleted |
+| Project EC2 instances | Deleted |
+| EICE endpoints | Deleted |
+| Transit Gateway and attachments | Deleted |
+| Flow Logs and IAM logging resources | Deleted |
+| CloudWatch log groups | Deleted |
+| Project-related ENIs | None remaining |
+| AWS Console verification | Completed |
 
-Update this section only after collecting the actual post-destroy outputs.
+**Cleanup conclusion:** The Terraform-managed Hub-and-Spoke deployment was successfully destroyed. Terraform state and manual AWS Console checks confirmed that the project infrastructure was removed from the AWS account.
+
 
 ## 12. Final conclusion
 

@@ -57,7 +57,18 @@ Refer to [Connectivity Test Results](./CONNECTIVITY-TEST-RESULTS.md) for the com
 
 - Connectivity validation uses ICMP ping tests. It does not prove isolation for every TCP or UDP application protocol.
 - The Transit Gateway Flow Log format used in this project does not include ACCEPT or REJECT fields.
-- Cleanup and post-destroy verification must only be marked complete after the current deployment has actually been destroyed and AWS resources have been checked.
+
+## Cleanup Status
+
+The project infrastructure has been successfully destroyed.
+
+- Terraform destroy: 79 resources destroyed.
+- Terraform state: Empty.
+- AWS Console verification: Completed.
+- Project-related Elastic Network Interfaces: None remaining.
+
+See [Deployment and Cleanup](./DEPLOYMENT-AND-CLEANUP.md) for the detailed destruction record.
+
 
 ## Screenshot Evidence
 
