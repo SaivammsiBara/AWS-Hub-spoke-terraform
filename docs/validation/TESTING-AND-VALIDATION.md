@@ -162,7 +162,9 @@ These remain possible future validation improvements.
 
 ## 10. Infrastructure Destruction and Cleanup
 
-After testing, the infrastructure was removed using:
+### Historical Cleanup — December 17, 2026
+
+Following the previous validation run, the infrastructure was removed using:
 
 ```bash
 terraform destroy
@@ -175,18 +177,27 @@ Plan: 0 to add, 0 to change, 79 to destroy.
 Destroy complete! Resources: 79 destroyed.
 ```
 
-Post-destruction verification was performed using AWS CLI and Terraform.
+The previous cleanup verification recorded the following results:
 
-| Verification | Observed Result |
+| Verification | Historical Result |
 |---|---|
 | Terraform state list | Empty |
 | Six EC2 instances | All terminated |
 | Transit Gateway | Deleted |
 | Project VPCs | No matching VPCs returned |
 
-**Result:** Terraform destruction completed successfully, and the major AWS resources were independently checked after destruction.
+**Historical result:** The December 17 deployment was successfully destroyed, according to the recorded Terraform and AWS CLI verification.
 
-AWS billing should still be reviewed for delayed usage entries or unrelated resources.
+### Subsequent Deployment — December 18, 2026
+
+The infrastructure was deployed again for a fresh validation and practice run.
+
+The latest deployment evidence is documented separately in [Deployment and Cleanup](./DEPLOYMENT-AND-CLEANUP.md).
+
+Cleanup of this subsequent deployment remains pending until Terraform destruction and independent AWS resource verification have been completed.
+
+AWS billing should be reviewed after cleanup for delayed usage entries and any unrelated resources.
+
 
 ## 11. Overall Conclusion
 
@@ -205,9 +216,7 @@ The deployment demonstrated:
 The validation results demonstrate practical implementation of AWS networking,
 infrastructure as code, security controls and network monitoring.
 
-The documented limitations distinguish verified behavior from tests that
-were not completed. The AWS infrastructure was destroyed after testing,
-while the Terraform configuration and supporting documentation were retained.
+The documented limitations distinguish verified behavior from tests that were not completed. The previous deployment was destroyed after its validation run. A subsequent deployment was created on December 18, 2026, for additional testing and practice. Its cleanup status is tracked separately in the deployment and cleanup documentation
 
 This project is intended as a demonstration of hands-on AWS and Terraform
 skills, not a claim of production enterprise deployment experience.
