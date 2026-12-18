@@ -194,7 +194,7 @@ The infrastructure was deployed again for a fresh validation and practice run.
 
 The latest deployment evidence is documented separately in [Deployment and Cleanup](./DEPLOYMENT-AND-CLEANUP.md).
 
-Cleanup of this subsequent deployment remains pending until Terraform destruction and independent AWS resource verification have been completed.
+The December 18 deployment was successfully destroyed. Terraform confirmed that 79 resources were destroyed, the Terraform state was empty, and manual AWS Console verification confirmed removal of the project-related infrastructure. See [Deployment and Cleanup](./DEPLOYMENT-AND-CLEANUP.md), Section 11, for the recorded evidence.
 
 AWS billing should be reviewed after cleanup for delayed usage entries and any unrelated resources.
 
@@ -216,7 +216,7 @@ The deployment demonstrated:
 The validation results demonstrate practical implementation of AWS networking,
 infrastructure as code, security controls and network monitoring.
 
-The documented limitations distinguish verified behavior from tests that were not completed. The previous deployment was destroyed after its validation run. A subsequent deployment was created on December 18, 2026, for additional testing and practice. Its cleanup status is tracked separately in the deployment and cleanup documentation
+The documented limitations distinguish verified behavior from tests that were not completed. The December 17 deployment was destroyed after its validation run. The subsequent December 18 deployment was also successfully destroyed after additional testing and practice. Terraform and AWS-side cleanup verification are documented in [Deployment and Cleanup](./DEPLOYMENT-AND-CLEANUP.md), Section 11.
 
 This project is intended as a demonstration of hands-on AWS and Terraform
 skills, not a claim of production enterprise deployment experience.

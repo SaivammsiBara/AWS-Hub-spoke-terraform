@@ -394,4 +394,4 @@ No remaining project-related ENIs or infrastructure resources were found during 
 
 The deployment validation confirms that the Terraform-managed hub-and-spoke infrastructure was provisioned successfully. The inspected route tables and Security Group rules align with the intended architecture. The captured connectivity tests produced the expected results, and VPC and Transit Gateway Flow Logs delivered records successfully.
 
-The remaining project lifecycle task is to destroy the temporary infrastructure and verify the removal of all project resources.
+The project lifecycle is complete. Terraform successfully destroyed all 79 managed resources, the Terraform state was verified empty, and manual AWS Console checks confirmed removal of the project-related infrastructure and its network interfaces. No project infrastructure remains deployed.
