@@ -22,69 +22,7 @@ The infrastructure is defined using a reusable Terraform network module, instant
 
 ### Network Topology
 
-```mermaid
-flowchart TB
-    subgraph AWS["AWS Region: ap-south-1"]
-        TGW["AWS Transit Gateway"]
-
-        subgraph PROD["Production VPC | 10.0.0.0/16"]
-            PA["Private Subnet - AZ A"]
-            PB["Private Subnet - AZ B"]
-            PE["Private EC2 Workloads"]
-            EICE1["EC2 Instance Connect Endpoint"]
-            PA --> PE
-            PB --> PE
-            EICE1 -. Private access .-> PE
-        end
-
-        subgraph DEV["Development VPC | 10.1.0.0/16"]
-            DA["Private Subnet - AZ A"]
-            DB["Private Subnet - AZ B"]
-            DE["Private EC2 Workloads"]
-            EICE2["EC2 Instance Connect Endpoint"]
-            DA --> DE
-            DB --> DE
-            EICE2 -. Private access .-> DE
-        end
-
-        subgraph SHARED["Shared Services VPC | 10.2.0.0/16"]
-            SA["Private Subnet - AZ A"]
-            SB["Private Subnet - AZ B"]
-            SE["Private EC2 Workloads"]
-            EICE3["EC2 Instance Connect Endpoint"]
-            SA --> SE
-            SB --> SE
-            EICE3 -. Private access .-> SE
-        end
-
-        PROD <-->|VPC Attachment| TGW
-        DEV <-->|VPC Attachment| TGW
-        SHARED <-->|VPC Attachment| TGW
-
-        subgraph ROUTING["Dedicated Transit Gateway Route Tables"]
-            PRT["Production Route Table"]
-            DRT["Development Route Table"]
-            SRT["Shared Services Route Table"]
-        end
-
-        TGW --- PRT
-        TGW --- DRT
-        TGW --- SRT
-
-        subgraph MON["Centralized Monitoring"]
-            FL["VPC Flow Logs and TGW Flow Logs"]
-            CW["Amazon CloudWatch Logs"]
-            FL --> CW
-        end
-
-        PROD -.-> FL
-        DEV -.-> FL
-        SHARED -.-> FL
-    end
-
-    POLICY["Routing Policy:<br/>Production ↔ Shared Services<br/>Development ↔ Shared Services<br/>No direct Production ↔ Development route"]
-    TGW --- POLICY
-```
+![AWS Hub-and-Spoke Network Architecture](docs/architecture/aws-hub-spoke-architecture.png)
 
 ### VPC Design
 
